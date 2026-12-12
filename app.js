@@ -469,6 +469,16 @@
     return { mult: e, exit: x.commitment * e, pref: pref * pw, prefScheduled: pref };
   }
 
+  /* v1.49: the one sleeve name every panel shows, so the Positions table, the allocation bar
+     and the deal cards always agree (Kristin Westergard). Display only: the engine still prices
+     each deal as before. A deal paying a preferred return shows its asset class, unchanged. A deal
+     with no preferred return showed "Venture", even a real estate fund such as Philo, whose 8% is
+     a hurdle and not a payment; it now shows Real Estate. Every other no-coupon deal stays Venture. */
+  function sleeveOf(x) {
+    if (x.kind !== 'venture') return x.cls;
+    return RE_KIND.test(String(x.cls || '')) ? 'Real Estate' : 'Venture';
+  }
+
   function clsColour(c) {
     return ({ 'Venture': '#7B5EA7', 'VC': '#7B5EA7', 'Real Estate': '#2E6B52',
               'Private Equity': '#2563EB', 'Private Credit': '#B17930' })[c] || '#6B7A8C';
@@ -535,8 +545,8 @@
       + '<th>Uncalled</th><th>Preferred rate</th><th>Sponsor MOIC</th><th>Exit multiple</th><th>Exit</th></tr>'
       + book.slice().sort((p, q) => p.name.localeCompare(q.name, 'en', { sensitivity: 'base' }))
         .map((b) => '<tr><td class="l">' + esc(b.name) + '</td>'
-        + '<td class="l" style="color:' + (b.kind === 'venture' ? '#7B5EA7' : '#B17930') + '">'
-        + (b.kind === 'venture' ? 'Venture' : esc(b.cls)) + '</td>'
+        + '<td class="l" style="color:' + clsColour(sleeveOf(b)) + '">'
+        + esc(sleeveOf(b)) + '</td>'
         + '<td class="' + (b.isFund ? 'b' : 'z') + '">' + (b.isFund ? (b.deals > 1 ? b.deals : 'fund') : '1') + '</td>'
         + '<td>' + money(b.commitment) + '</td>'
         + '<td class="' + (b.uncalled > 0 ? 'neg' : 'z') + '">' + (b.uncalled > 0 ? money(b.uncalled) : DASH) + '</td>'
@@ -723,7 +733,7 @@
         yc += x.call; yp += x.pref;
         t += '<tr><td class="l b">' + (i === 0 ? y : '') + '</td>'
           + '<td class="l"><span style="display:inline-block;width:8px;height:8px;'
-          + 'border-radius:50%;background:' + clsColour(x.kind === 'venture' ? 'Venture' : x.cls)
+          + 'border-radius:50%;background:' + clsColour(sleeveOf(x))
           + ';margin-right:6px"></span>' + esc(x.name) + '</td>'
           + '<td class="' + (x.call > 0 ? 'neg' : 'z') + '">'
           + (x.call > 0 ? '-' + money(x.call) : DASH) + '</td>'
@@ -786,7 +796,7 @@
 
     const byCls = {};
     b.forEach((x) => {
-      const c = x.kind === 'venture' ? 'Venture' : x.cls;
+      const c = sleeveOf(x);
       byCls[c] = (byCls[c] || 0) + x.commitment;
     });
     const entries = Object.entries(byCls).sort((p, q) => q[1] - p[1]);
@@ -854,7 +864,7 @@
       + '<div data-deal="' + esc(x.name) + '" style="display:flex;align-items:center;gap:12px;'
       + 'padding:12px 14px;cursor:pointer;background:' + (open ? '#F4F7FB' : '#fff') + '">'
       + '<span style="width:9px;height:9px;border-radius:50%;background:'
-      + clsColour(x.kind === 'venture' ? 'Venture' : x.cls) + '"></span>'
+      + clsColour(sleeveOf(x)) + '"></span>'
       + '<b style="flex:1">' + esc(x.name) + '</b>'
       + (d ? '<span style="font-size:10px;letter-spacing:.05em;color:var(--muted);border:1px solid '
              + 'var(--rule);border-radius:999px;padding:2px 8px">SHARED</span>' : '')
@@ -1798,7 +1808,7 @@
         yt += x.exit + x.pref;
         t += '<tr><td class="l b">' + (i === 0 ? y : '') + '</td>'
           + '<td class="l"><span style="display:inline-block;width:8px;height:8px;'
-          + 'border-radius:50%;background:' + clsColour(x.kind === 'venture' ? 'Venture' : x.cls)
+          + 'border-radius:50%;background:' + clsColour(sleeveOf(x))
           + ';margin-right:6px"></span>' + esc(x.name) + '</td>'
           + '<td class="' + (x.pref > 0 ? 'pos' : 'z') + '">'
           + (x.pref > 0 ? money(x.pref) : DASH) + '</td>'
